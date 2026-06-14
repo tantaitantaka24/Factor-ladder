@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>แยกตัวประกอบ — วิธีตั้งหาร</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#fff6e9; --bg2:#ffe9f3; --bg3:#e8f4ff;
+    --ink:#3a3550; --ink-soft:#7a7392;
+    --card:#ffffff;
+    --accent:#5b8def; --accent-d:#3f6fd6;
+    --grape:#9b6ef3;
+    --good:#28c76f; --good-d:#1ea35a;
+    --warn:#ff6b8a;
+    --gold:#ffb02e; --gold-d:#d98e10;
+    --rail:#b9a9e8;
+    --shadow:0 10px 26px rgba(120,90,180,.16);
+    --r:18px;
+    --pad: clamp(8px, 1.6vmin, 16px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; font-family:'Mali','Fredoka',system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 15% -10%, var(--bg2), transparent 60%),
+      radial-gradient(1000px 600px at 110% 10%, var(--bg3), transparent 55%),
+      var(--bg1);
+    overflow:hidden; height:100svh;
+  }
+  .app{ height:100svh; display:flex; flex-direction:column; padding:var(--pad); gap:var(--pad); max-width:1040px; margin:0 auto; }
+
+  header{ display:flex; align-items:center; justify-content:center; gap:.5em; flex:0 0 auto; }
+  header h1{ margin:0; font-family:'Fredoka','Mali',sans-serif; font-weight:700;
+    font-size:clamp(20px,3.6vmin,32px); color:var(--grape); display:flex; align-items:center; gap:.35em; }
+  header .sub{ font-size:clamp(12px,1.8vmin,15px); color:var(--ink-soft); }
+
+  .stage{ flex:1 1 auto; min-height:0; display:grid; grid-template-columns:1fr; gap:var(--pad); grid-template-rows:1fr auto; }
+  @media (min-width:720px){ .stage{ grid-template-columns:1fr 1fr; grid-template-rows:1fr; } }
+
+  /* ---------- ตารางตั้งหาร (แบบเยื้อง/ขั้นบันได) ---------- */
+  .ladder-wrap{ background:var(--card); border-radius:var(--r); box-shadow:var(--shadow);
+    display:flex; align-items:center; justify-content:center; padding:clamp(10px,2vmin,24px);
+    min-height:0; overflow:hidden; position:relative; }
+  .ladder{ font-size:64px; line-height:1.05; display:inline-block; transition:font-size .18s; }
+  .step{ display:flex; align-items:center; }
+  .step + .step{ margin-top:.06em; }
+  .divisor{ color:var(--accent-d); font-weight:700; padding-right:.16em; text-align:right;
+    font-variant-numeric:tabular-nums; border-radius:.22em; }
+  .dividend{ color:var(--ink); font-weight:700; font-variant-numeric:tabular-nums;
+    padding:.05em .22em 0 .3em; border-top:.07em solid var(--rail); border-left:.085em solid var(--rail); }
+  .step:first-child .dividend{ border-top:none; }
+  .step.final .dividend{ border-left:none; }
+  .step.final .divisor{ display:none; }
+
+  .pop{ animation:pop .42s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes pop{ from{transform:scale(.2);opacity:0} to{transform:scale(1);opacity:1} }
+  .drop{ animation:drop .5s cubic-bezier(.2,1.2,.3,1) both; }
+  @keyframes drop{ from{transform:translateY(-35%) scale(.6);opacity:0} to{transform:none;opacity:1} }
+
+  .answer{ color:#fff !important; background:var(--gold); box-shadow:0 0 0 0 rgba(255,176,46,.6);
+    border-radius:.2em; animation:glow 1s ease-in-out infinite; }
+  .dividend.answer{ border-color:transparent; }
+  @keyframes glow{ 0%,100%{box-shadow:0 0 0 0 rgba(255,176,46,.55);transform:scale(1)}
+    50%{box-shadow:0 0 0 .3em rgba(255,176,46,0);transform:scale(1.1)} }
+
+  /* ---------- แผงควบคุม ---------- */
+  .panel{ background:var(--card); border-radius:var(--r); box-shadow:var(--shadow);
+    padding:clamp(12px,2.4vmin,22px); display:flex; flex-direction:column; gap:clamp(8px,1.6vmin,14px);
+    min-height:0; overflow:hidden; }
+
+  .buddy{ display:flex; gap:.55em; align-items:flex-start; flex:0 0 auto; }
+  .face{ flex:0 0 auto; width:clamp(46px,7vmin,60px); height:clamp(46px,7vmin,60px); border-radius:50%;
+    display:grid; place-items:center; font-size:clamp(26px,4.4vmin,34px);
+    background:linear-gradient(160deg,#f0e8ff,#e7f0ff); box-shadow:inset 0 -3px 0 rgba(155,110,243,.18); }
+  .face.happy{ animation:bob .5s ease 2; }
+  @keyframes bob{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20%)} }
+  .bubble{ background:#f6f3ff; border-radius:14px; padding:.55em .8em; flex:1; line-height:1.35;
+    font-size:clamp(14px,2.2vmin,18px); font-weight:600; color:var(--ink); }
+  .bubble b{ color:var(--accent-d); }
+  .bubble .hint{ display:block; font-size:.82em; color:var(--ink-soft); font-weight:500; margin-top:.15em; }
+
+  /* โซนกระตุ้น/ฟีดแบ็ก ใหญ่ ๆ เติมพื้นที่ว่าง */
+  .center{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.35em; min-height:0; }
+  .react{ font-family:'Fredoka','Mali',sans-serif; font-weight:700; text-align:center; line-height:1.1;
+    font-size:clamp(28px,7vmin,64px); }
+  .react.ok{ color:var(--good); } .react.no{ color:var(--warn); } .react.info{ color:var(--grape); }
+  .react.anim{ animation:reactPop .5s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes reactPop{ 0%{transform:scale(.3) rotate(-5deg);opacity:0} 60%{transform:scale(1.14)} 100%{transform:scale(1);opacity:1} }
+
+  .eq{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.2em; font-weight:700;
+    font-size:clamp(24px,5vmin,44px); }
+  .eq .n{ color:var(--ink); } .eq .op{ color:var(--ink-soft); }
+  .eq .chip{ background:var(--gold); color:#fff; border-radius:.3em; padding:.04em .3em; animation:pop .4s both; }
+  .eq .chip.sorted{ background:var(--good); }
+
+  /* ตัวควบคุม */
+  .controls{ flex:0 0 auto; }
+  .entry{ display:flex; gap:.5em; }
+  .entry input{ flex:1; min-width:0; font-family:inherit; font-weight:700;
+    font-size:clamp(20px,3.8vmin,30px); text-align:center; color:var(--ink);
+    border:3px solid #e4ddf5; border-radius:14px; padding:.32em .4em; outline:none; background:#fbfaff;
+    transition:border-color .15s, box-shadow .15s; }
+  .entry input:focus{ border-color:var(--accent); box-shadow:0 0 0 4px rgba(91,141,239,.18); }
+  .entry input.shake{ animation:shake .4s; border-color:var(--warn); }
+  @keyframes shake{ 10%,90%{transform:translateX(-2px)} 30%,70%{transform:translateX(5px)} 50%{transform:translateX(-7px)} }
+
+  .check-row{ display:flex; flex-direction:column; gap:.5em; }
+  .check-row .q{ text-align:center; font-weight:600; color:var(--ink-soft); font-size:clamp(13px,2vmin,16px); }
+
+  .sort-ask{ display:flex; gap:.5em; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .sort-ask span{ font-size:clamp(12px,1.9vmin,15px); color:var(--ink-soft); }
+
+  /* ตัวประกอบที่เก็บได้ */
+  .tally{ flex:0 0 auto; display:flex; gap:.3em; align-items:center; justify-content:center; flex-wrap:wrap; min-height:1.7em; }
+  .tally .lbl{ font-size:clamp(11px,1.7vmin,14px); color:var(--ink-soft); font-weight:600; }
+  .tally .fc{ background:#eef3ff; color:var(--accent-d); font-weight:700; border-radius:9px;
+    padding:.08em .42em; font-size:clamp(14px,2.2vmin,18px); animation:pop .35s both; }
+
+  button{ font-family:inherit; cursor:pointer; border:none; }
+  .btn{ font-weight:700; font-size:clamp(15px,2.4vmin,20px); padding:.5em .9em; border-radius:14px; color:#fff;
+    background:var(--accent); box-shadow:0 4px 0 var(--accent-d); transition:transform .08s, box-shadow .08s, filter .15s; white-space:nowrap; }
+  .btn:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--accent-d); }
+  .btn:disabled{ filter:grayscale(.5) opacity(.55); cursor:not-allowed; }
+  .btn.go{ background:var(--good); box-shadow:0 4px 0 var(--good-d); } .btn.go:active{ box-shadow:0 1px 0 var(--good-d); }
+  .btn.gold{ background:var(--gold); box-shadow:0 4px 0 var(--gold-d); } .btn.gold:active{ box-shadow:0 1px 0 var(--gold-d); }
+  .btn.ghost{ background:#fff; color:var(--grape); box-shadow:0 0 0 2px #e6def7 inset, 0 4px 0 #e6def7; } .btn.ghost:active{ box-shadow:0 0 0 2px #e6def7 inset, 0 1px 0 #e6def7; }
+  .btn.big{ width:100%; padding:.7em; }
+
+  .footer{ flex:0 0 auto; display:flex; gap:.6em; justify-content:center; flex-wrap:wrap; }
+  .credit{ flex:0 0 auto; text-align:center; color:var(--ink-soft); opacity:.75;
+    font-size:clamp(10px,1.5vmin,13px); font-weight:600; }
+  .hidden{ display:none !important; }
+
+  .spark{ position:absolute; pointer-events:none; font-size:24px; animation:spark .8s ease-out forwards; }
+  @keyframes spark{ from{transform:translate(0,0) scale(.4);opacity:1} to{transform:translate(var(--dx),var(--dy)) scale(1.2);opacity:0} }
+
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration:.001s !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🧮 แยกตัวประกอบ</h1>
+    <span class="sub">วิธีตั้งหาร</span>
+  </header>
+
+  <div class="stage">
+    <div class="ladder-wrap"><div class="ladder" id="ladder"></div></div>
+
+    <div class="panel">
+      <div class="buddy">
+        <div class="face" id="face">🦉</div>
+        <div class="bubble" id="bubble">ใส่จำนวนที่อยากแยกตัวประกอบ แล้วกด <b>เริ่ม</b> เลย!
+          <span class="hint">ใส่เลขตั้งแต่ 2 ถึง 9999</span></div>
+      </div>
+
+      <div class="center">
+        <div class="react info" id="react">พร้อมยัง? 🦉</div>
+        <div class="eq hidden" id="eq"></div>
+      </div>
+
+      <div class="controls">
+        <!-- เริ่มต้น -->
+        <div class="entry" id="startRow">
+          <input id="startInput" type="text" inputmode="numeric" placeholder="เช่น 12" maxlength="4" autocomplete="off">
+          <button class="btn go" id="startBtn">เริ่ม ▶</button>
+        </div>
+        <!-- ถามตัวหาร -->
+        <div class="entry hidden" id="askRow">
+          <input id="divInput" type="text" inputmode="numeric" placeholder="?" maxlength="4" autocomplete="off">
+          <button class="btn" id="divBtn">หารเลย</button>
+        </div>
+        <!-- ถามว่าเป็นจำนวนเฉพาะหรือยัง -->
+        <div class="check-row hidden" id="checkRow">
+          <div class="q" id="checkQ"></div>
+          <button class="btn big" id="contBtn">ยังหารต่อได้อีก ▶</button>
+          <button class="btn big go" id="primeBtn">เป็นจำนวนเฉพาะแล้ว 🎉</button>
+        </div>
+        <!-- ถามเรื่องการเรียง -->
+        <div class="sort-ask hidden" id="sortAsk">
+          <span>ตัวประกอบยังไม่เรียงจากน้อยไปมากนะ</span>
+          <button class="btn gold" id="sortBtn">เรียงให้หน่อย ↗</button>
+        </div>
+      </div>
+
+      <div class="tally" id="tally"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn gold" id="solveBtn">💡 เฉลยรวดเดียว</button>
+    <button class="btn ghost" id="resetBtn">↺ เริ่มใหม่</button>
+  </div>
+
+  <div class="credit">พัฒนาโดย ครูอธิป สาระ · โรงเรียนวัดถ้ำวราราม</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const ladderEl=$("ladder"), ladderWrap=document.querySelector(".ladder-wrap");
+  const face=$("face"), bubble=$("bubble"), react=$("react"), eqEl=$("eq"), tally=$("tally");
+  const startRow=$("startRow"), startInput=$("startInput"), startBtn=$("startBtn");
+  const askRow=$("askRow"), divInput=$("divInput"), divBtn=$("divBtn");
+  const checkRow=$("checkRow"), checkQ=$("checkQ"), contBtn=$("contBtn"), primeBtn=$("primeBtn");
+  const sortAsk=$("sortAsk"), sortBtn=$("sortBtn");
+  const solveBtn=$("solveBtn"), resetBtn=$("resetBtn");
+
+  const PRAISE=["เยี่ยมมาก!","เก่งจัง!","ถูกต้อง!","สุดยอด!","ใช่เลย!","เก่งมาก!"];
+  let st=null, busy=false;
+
+  function isPrime(n){ if(!Number.isInteger(n)||n<2) return false; if(n<4) return true; if(n%2===0) return false;
+    for(let i=3;i*i<=n;i+=2){ if(n%i===0) return false; } return true; }
+  function smallestPrimeFactor(n){ if(n%2===0) return 2; for(let i=3;i*i<=n;i+=2){ if(n%i===0) return i; } return n; }
+  function factorize(n){ const f=[]; let m=n,d=2; while(m>1){ while(m%d===0){f.push(d);m/=d;} d++; if(d*d>m&&m>1){f.push(m);break;} } return f; }
+  function isSorted(a){ for(let i=1;i<a.length;i++) if(a[i]<a[i-1]) return false; return true; }
+
+  function say(html,hint){ bubble.innerHTML=html+(hint?`<span class="hint">${hint}</span>`:""); }
+  function happy(){ face.classList.remove("happy"); void face.offsetWidth; face.classList.add("happy"); }
+  function setReact(type,txt){ react.className="react "+type; react.textContent=txt;
+    react.classList.remove("anim"); void react.offsetWidth; react.classList.add("anim"); }
+
+  function sparkle(){
+    const r=ladderWrap.getBoundingClientRect();
+    for(let i=0;i<9;i++){ const s=document.createElement("div"); s.className="spark"; s.textContent=["⭐","✨","🌟"][i%3];
+      const ang=Math.random()*6.28, dist=40+Math.random()*60;
+      s.style.left=(r.width/2)+"px"; s.style.top=(r.height/2)+"px";
+      s.style.setProperty("--dx",Math.cos(ang)*dist+"px"); s.style.setProperty("--dy",Math.sin(ang)*dist+"px");
+      ladderWrap.appendChild(s); setTimeout(()=>s.remove(),800); }
+  }
+
+  function updateTally(){
+    tally.innerHTML="";
+    const got=[...st.divisors];
+    if(st.finalPrime!=null) got.push(st.finalPrime);
+    if(got.length===0) return;
+    const l=document.createElement("span"); l.className="lbl"; l.textContent="ตัวประกอบที่ได้:"; tally.appendChild(l);
+    got.forEach(f=>{ const c=document.createElement("span"); c.className="fc"; c.textContent=f; tally.appendChild(c); });
+  }
+
+  // ---------- วาดตารางแบบเยื้อง ----------
+  function renderLadder(animate){
+    // numbers = [n0, n1, ...]; divisors[i] หาร numbers[i] -> numbers[i+1]
+    ladderEl.innerHTML="";
+    const nums=st.numbers, k=nums.length;
+    for(let i=0;i<k;i++){
+      const isFinal=(i===k-1);
+      const row=document.createElement("div");
+      row.className="step"+(isFinal?" final":""); row.style.marginLeft=(i*0.9)+"em";
+      const dv=document.createElement("div"); dv.className="cell divisor";
+      dv.textContent=(i<st.divisors.length)?st.divisors[i]:"";
+      const nd=document.createElement("div"); nd.className="cell dividend"; nd.textContent=nums[i];
+      row.appendChild(dv); row.appendChild(nd); ladderEl.appendChild(row);
+      if(animate==="start"&&i===0) nd.classList.add("drop");
+      if(animate==="step"&&i===k-1){ nd.classList.add("pop"); }
+      if(animate==="step"&&i===k-2){ dv.classList.add("pop"); }
+    }
+    fitLadder();
+  }
+  function fitLadder(){
+    let size=72; ladderEl.style.fontSize=size+"px"; let g=0;
+    while((ladderEl.scrollHeight>ladderWrap.clientHeight-8 || ladderEl.scrollWidth>ladderWrap.clientWidth-8) && size>16 && g<40){
+      size-=3; ladderEl.style.fontSize=size+"px"; g++; }
+  }
+
+  // ---------- เริ่ม ----------
+  function start(){
+    if(busy) return;
+    const n=parseInt(startInput.value,10);
+    if(isNaN(n)){ inputErr(startInput,"ใส่ตัวเลขก่อนนะ 🙂"); return; }
+    if(n<2){ inputErr(startInput,"ต้องเป็นเลขตั้งแต่ 2 ขึ้นไปนะ"); return; }
+    if(n>9999){ inputErr(startInput,"ลองเลขที่ไม่เกิน 9999 นะ"); return; }
+    st={ original:n, numbers:[n], divisors:[], finalPrime:null, phase:"asking" };
+    startRow.classList.add("hidden"); eqEl.classList.add("hidden"); sortAsk.classList.add("hidden");
+    renderLadder("start"); updateTally();
+    if(isPrime(n)){ // จำนวนเฉพาะตั้งแต่แรก
+      st.finalPrime=n; setReact("info","🎉"); finishPrimeInput(); return;
+    }
+    setReact("info","เริ่มกันเลย! ✏️");
+    toAsk();
+  }
+  function finishPrimeInput(){
+    say(`<b>${st.original}</b> เป็นจำนวนเฉพาะอยู่แล้ว แยกตัวประกอบต่อไม่ได้นะ`);
+    setReact("ok","มันคือจำนวนเฉพาะ!");
+    finish();
+  }
+
+  function toAsk(){
+    st.phase="asking";
+    askRow.classList.remove("hidden"); checkRow.classList.add("hidden");
+    const cur=st.numbers[st.numbers.length-1];
+    say(`เอา<b>จำนวนเฉพาะ</b>อะไรไปหาร <b>${cur}</b> ดีจ๊ะ?`,"จำนวนเฉพาะ เช่น 2, 3, 5, 7, 11…");
+    divInput.value=""; setTimeout(()=>divInput.focus(),50);
+  }
+  function inputErr(inp,msg){ inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+    setReact("no","ลองใหม่นะ 💪"); face.textContent="🤔"; say("⚠️ "+msg); }
+
+  // ---------- กดหาร ----------
+  function submitDivisor(){
+    if(busy) return;
+    const cur=st.numbers[st.numbers.length-1];
+    const d=parseInt(divInput.value,10);
+    if(isNaN(d)){ inputErr(divInput,"ใส่ตัวเลขก่อนนะ"); return; }
+    if(!isPrime(d)){ inputErr(divInput,`${d} ไม่ใช่จำนวนเฉพาะ`);
+      say(`<b>${d}</b> ไม่ใช่จำนวนเฉพาะนะ ลองนึกถึง 2, 3, 5, 7… ที่หาร <b>${cur}</b> ลงตัว`); return; }
+    if(cur%d!==0){ inputErr(divInput,`${d} หาร ${cur} ไม่ลงตัว`);
+      say(`<b>${d}</b> เป็นจำนวนเฉพาะก็จริง แต่หาร <b>${cur}</b> <b>ไม่ลงตัว</b> ลองตัวอื่นนะ`); return; }
+    acceptDivisor(d);
+  }
+  function acceptDivisor(d){
+    busy=true; divBtn.disabled=true;
+    const cur=st.numbers[st.numbers.length-1], q=cur/d;
+    st.divisors.push(d); st.numbers.push(q);
+    renderLadder("step"); updateTally();
+    face.textContent="😄"; happy(); sparkle();
+    setReact("ok", PRAISE[(st.divisors.length-1)%PRAISE.length]);
+    say(`<b>${cur} ÷ ${d} = ${q}</b> 👏`);
+    setTimeout(()=>{ busy=false; divBtn.disabled=false; toCheck(q); },800);
+  }
+
+  // ---------- ถามว่าเป็นจำนวนเฉพาะหรือยัง ----------
+  function toCheck(q){
+    st.phase="checking"; face.textContent="🦉";
+    askRow.classList.add("hidden"); checkRow.classList.remove("hidden");
+    say(`ได้ผลลัพธ์เป็น <b>${q}</b> แล้ว 🤔 หารต่อได้อีกไหม?`,`เลือกว่า ${q} เป็นจำนวนเฉพาะหรือยัง`);
+    checkQ.textContent=`${q} หารต่อได้ หรือเป็นจำนวนเฉพาะแล้ว?`;
+  }
+  function clickContinue(){
+    if(busy) return;
+    const q=st.numbers[st.numbers.length-1];
+    if(isPrime(q)){ // ผิด — มันเฉพาะแล้ว
+      setReact("no","ลองดูอีกที 🤔"); face.textContent="🤔";
+      say(`<b>${q}</b> หารได้แค่ 1 กับ ${q} เอง แสดงว่ามันเป็น<b>จำนวนเฉพาะแล้ว</b> หารต่อไม่ได้นะ`);
+      return;
+    }
+    setReact("ok","ใช่เลย! หารต่อ ➗"); toAsk();
+  }
+  function clickPrime(){
+    if(busy) return;
+    const q=st.numbers[st.numbers.length-1];
+    if(!isPrime(q)){ // ผิด — ยังหารได้
+      const spf=smallestPrimeFactor(q);
+      setReact("no","ยังไม่ใช่นะ 🔎"); face.textContent="🤔";
+      say(`<b>${q}</b> ยังหารด้วย <b>${spf}</b> ได้อีกนะ ลองหารต่อ`);
+      return;
+    }
+    st.finalPrime=q; checkRow.classList.add("hidden"); finish();
+  }
+
+  // ---------- จบ ----------
+  function finish(){
+    st.phase="finished"; askRow.classList.add("hidden"); checkRow.classList.add("hidden");
+    renderLadder(); // วาดใหม่เพื่อไฮไลต์
+    // ไฮไลต์ตัวประกอบทั้งชุด (ตัวหารด้านซ้าย + จำนวนเฉพาะตัวสุดท้าย)
+    const steps=ladderEl.querySelectorAll(".step");
+    steps.forEach((row,i)=>{
+      const dv=row.querySelector(".divisor"), nd=row.querySelector(".dividend");
+      if(row.classList.contains("final")) nd.classList.add("answer");
+      else if(dv.textContent.trim()!=="") dv.classList.add("answer");
+    });
+    updateTally();
+    face.textContent="🎉"; happy(); sparkle();
+    const factors=[...st.divisors, st.finalPrime];
+    const sorted=isSorted(factors);
+    setReact("ok","เก่งมาก! 🎉");
+    say(`แยกตัวประกอบ <b>${st.original}</b> สำเร็จ! ${sorted?"และเรียงจากน้อยไปมากเรียบร้อย 👍":""}`);
+    buildEquation(factors,false);
+    eqEl.classList.remove("hidden");
+    if(!sorted) sortAsk.classList.remove("hidden"); else sortAsk.classList.add("hidden");
+  }
+  function buildEquation(arr,sortedStyle){
+    eqEl.innerHTML="";
+    const lead=document.createElement("span"); lead.className="n"; lead.textContent=st.original+" = "; eqEl.appendChild(lead);
+    arr.forEach((f,i)=>{ if(i>0){ const op=document.createElement("span"); op.className="op"; op.textContent="×"; eqEl.appendChild(op); }
+      const c=document.createElement("span"); c.className="chip"+(sortedStyle?" sorted":""); c.textContent=f; c.style.animationDelay=(i*0.07)+"s"; eqEl.appendChild(c); });
+  }
+  function doSort(){
+    const sorted=[...st.divisors, st.finalPrime].sort((a,b)=>a-b);
+    say(`เรียงจากน้อยไปมากแล้ว 👍 อ่านง่ายขึ้นเยอะเลย`); setReact("ok","เรียบร้อย! 🌟");
+    buildEquation(sorted,true); sortAsk.classList.add("hidden"); face.textContent="🌟"; happy(); sparkle();
+  }
+
+  // ---------- เฉลยรวดเดียว ----------
+  function solveAll(){
+    if(busy) return;
+    let n=st?st.original:parseInt(startInput.value,10);
+    if(isNaN(n)||n<2||n>9999){ inputErr(startInput,"ใส่เลข 2–9999 ก่อนนะ"); startRow.classList.remove("hidden"); return; }
+    const all=factorize(n);
+    st={ original:n, numbers:[n], divisors:[], finalPrime:all[all.length-1], phase:"solving" };
+    const divs=all.slice(0,-1);
+    startRow.classList.add("hidden"); askRow.classList.add("hidden"); checkRow.classList.add("hidden");
+    eqEl.classList.add("hidden"); sortAsk.classList.add("hidden");
+    renderLadder("start"); updateTally();
+    say(`มาดูเฉลยของ <b>${n}</b> ทีละชั้นนะ`); setReact("info","ดูเฉลย ✨");
+    busy=true; solveBtn.disabled=true;
+    let i=0;
+    (function step(){
+      if(i>=divs.length){ busy=false; solveBtn.disabled=false; finish(); return; }
+      const cur=st.numbers[st.numbers.length-1];
+      st.divisors.push(divs[i]); st.numbers.push(cur/divs[i]);
+      renderLadder("step"); updateTally(); face.textContent="✨"; sparkle(); i++;
+      setTimeout(step,480);
+    })();
+  }
+
+  // ---------- รีเซ็ต ----------
+  function reset(){
+    busy=false; st=null; ladderEl.innerHTML=""; tally.innerHTML="";
+    startRow.classList.remove("hidden"); askRow.classList.add("hidden"); checkRow.classList.add("hidden");
+    eqEl.classList.add("hidden"); sortAsk.classList.add("hidden");
+    divBtn.disabled=false; solveBtn.disabled=false; face.textContent="🦉";
+    setReact("info","พร้อมยัง? 🦉");
+    say(`ใส่จำนวนที่อยากแยกตัวประกอบ แล้วกด <b>เริ่ม</b> เลย!`,"ใส่เลขตั้งแต่ 2 ถึง 9999");
+    startInput.value=""; setTimeout(()=>startInput.focus(),50);
+  }
+
+  [startInput,divInput].forEach(inp=>inp.addEventListener("input",()=>{ inp.value=inp.value.replace(/[^0-9]/g,""); }));
+  startBtn.addEventListener("click",start);
+  startInput.addEventListener("keydown",e=>{ if(e.key==="Enter") start(); });
+  divBtn.addEventListener("click",submitDivisor);
+  divInput.addEventListener("keydown",e=>{ if(e.key==="Enter") submitDivisor(); });
+  contBtn.addEventListener("click",clickContinue);
+  primeBtn.addEventListener("click",clickPrime);
+  sortBtn.addEventListener("click",doSort);
+  solveBtn.addEventListener("click",solveAll);
+  resetBtn.addEventListener("click",reset);
+  window.addEventListener("resize",()=>{ if(st) fitLadder(); });
+
+  reset();
+})();
+</script>
+</body>
+</html>
